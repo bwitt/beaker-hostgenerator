@@ -24,12 +24,12 @@ module BeakerHostGenerator
 
       # SUSE publishes no Docker Hub images for SLES, so use the BCI init
       # images, which ship systemd. They have no major version tags, only
-      # service packs and latest. 15.7 is the final SLE 15 service pack, and
-      # latest follows SLE 16 service packs until SLE 17 is released, when 16
-      # needs pinning to its final service pack.
+      # service packs and latest, which would move to the next major release.
+      # Old service pack tags stay pullable and keep their repositories, so
+      # bumping these is optional.
       SLES_IMAGE_TAGS = {
         '15' => '15.7',
-        '16' => 'latest',
+        '16' => '16.1',
       }.freeze
 
       def generate_node(node_info, base_config, bhg_version)
