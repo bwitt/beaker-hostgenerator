@@ -67,8 +67,12 @@ expected_hash:
     sles12-S390X-1:
       docker_cmd:
       - "/sbin/init"
-      image: sles:12
+      image: registry.suse.com/bci/bci-init:12
       platform: sles-12-s390x
+      docker_image_commands:
+      - cp /bin/true /sbin/agetty
+      - zypper install -y cron iproute2 tar wget which
+      - systemctl enable sshd
       hypervisor: docker
       roles:
       - agent

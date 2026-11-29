@@ -22,6 +22,13 @@ module BeakerHostGenerator
       # they get no `docker_platform`.
       NON_LINUX_OSTYPES = /\A(aix|freebsd|osx|panos|solaris|windows)/
 
+      # SUSE publishes no Docker Hub images for SLES, so use the BCI init
+      # images, which ship systemd. They are tagged by service pack only.
+      SLES_IMAGE_TAGS = {
+        '15' => '15.7',
+        '16' => '16.1',
+      }.freeze
+
       def generate_node(node_info, base_config, bhg_version)
         if node_info['ostype'].start_with?('openbsd')
           raise BeakerHostGenerator::Exceptions::InvalidNodeSpecError,
@@ -32,6 +39,10 @@ module BeakerHostGenerator
 
         ostype = node_info['ostype']
 
+        if (commands = image_first_commands(ostype))
+          base_config['docker_image_first_commands'] = commands
+        end
+
         if (commands = image_commands(ostype))
           base_config['docker_image_commands'] = commands
         end
@@ -41,6 +52,7 @@ module BeakerHostGenerator
           node_info['bits'] == '64' &&
           !base_config['image'].start_with?('quay.io/') &&
           !base_config['image'].start_with?('opensuse/') &&
+          !base_config['image'].start_with?('registry.suse.com/') &&
           !ostype.start_with?('redhat')
 
         docker_platform = DOCKER_PLATFORMS[node_info['bits']]
@@ -66,6 +78,9 @@ module BeakerHostGenerator
           image.sub!(/\w+/, 'oraclelinux')
         when /^opensuse/
           image.sub!(/(\w+)/, '\1/leap')
+        when /^sles/
+          version = ostype.delete_prefix('sles')
+          image = "registry.suse.com/bci/bci-init:#{SLES_IMAGE_TAGS.fetch(version, version)}"
         when /^ubuntu/
           image.sub!(/(\d{2})/, '\1.')
         when /^rocky/
@@ -76,6 +91,15 @@ module BeakerHostGenerator
         end
 
         image
+      end
+
+      # Commands that run before beaker-docker configures sshd
+      def image_first_commands(ostype)
+        # SLES 16 only ships the vendor sshd_config under /usr/etc, but
+        # beaker-docker edits /etc/ssh/sshd_config
+        return unless ostype.start_with?('sles') && ostype.delete_prefix('sles').to_i >= 16
+
+        ['zypper install -y openssh && cp /usr/etc/ssh/sshd_config /etc/ssh/sshd_config']
       end
 
       def image_commands(ostype)
@@ -95,6 +119,12 @@ module BeakerHostGenerator
           [
             'cp /bin/true /sbin/agetty',
             'zypper install -y cron iproute2 tar wget which',
+          ]
+        when /^sles/
+          [
+            'cp /bin/true /sbin/agetty',
+            'zypper install -y cron iproute2 tar wget which',
+            'systemctl enable sshd',
           ]
         when /^ubuntu/
           [
