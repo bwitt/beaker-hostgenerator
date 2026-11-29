@@ -1,0 +1,96 @@
+name: SLES image check
+
+# The docker hypervisor pins SLES to bci-init service pack tags, because SUSE
+# publishes no major version tags. A newer service pack or a new major release
+# would otherwise go unnoticed until someone looked at the registry.
+
+on:
+  schedule:
+    - cron: '37 4 * * 1'
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - .github/workflows/sles-image-check.yml
+      - .github/scripts/sles-image-check.rb
+      # The SLES_IMAGE_TAGS mapping
+      - lib/beaker-hostgenerator/hypervisor/docker.rb
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # The weekly schedule only runs upstream. Pull requests and manual runs
+    # also work in forks.
+    if: github.event_name != 'schedule' || github.repository_owner == 'voxpupuli'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      report: ${{ steps.check.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Ruby 4.0
+        uses: ruby/setup-ruby@78c62f2208e480ce3d5ae4dfd9b9e181acf48b63 # v1.344.0
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+      # An out of date tag is a warning, not a failure: a new SUSE release must
+      # not turn unrelated pull requests red.
+      - name: Compare SLES_IMAGE_TAGS with the registry
+        id: check
+        run: |
+          status=0
+          bundle exec ruby .github/scripts/sles-image-check.rb > "$RUNNER_TEMP/report.md" || status=$?
+          case "$status" in
+            0)
+              echo 'All SLES image tags are the newest service packs.' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            1)
+              while IFS= read -r line; do
+                echo "::warning title=SLES image tag out of date::${line#- }"
+              done < "$RUNNER_TEMP/report.md"
+              cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+              {
+                echo 'report<<EOF'
+                cat "$RUNNER_TEMP/report.md"
+                echo 'EOF'
+              } >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              exit "$status"
+              ;;
+          esac
+
+  report:
+    # A warning on a scheduled run that nobody opens goes unnoticed, so it is
+    # reported in an issue. There is only ever one open issue: later runs
+    # update its description instead of opening new issues.
+    needs: check
+    if: ${{ needs.check.outputs.report != '' && github.event_name == 'schedule' && github.repository_owner == 'voxpupuli' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue, or update the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPORT: ${{ needs.check.outputs.report }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title='SLES docker image tags are out of date'
+
+          # shellcheck disable=SC2016
+          body=$(printf '%s\n\nUpdate `SLES_IMAGE_TAGS` in `lib/beaker-hostgenerator/hypervisor/docker.rb`, and add the platform to `lib/beaker-hostgenerator/data.rb` for a new major release. Old service pack tags stay pullable, so this is not urgent.\n\nLast checked on %s in [this run](%s). This issue is opened by the weekly SLES image check, which keeps its description up to date while it is open. Close it once the tags are updated.\n' \
+            "$REPORT" "$(date -u +%F)" "$RUN_URL")
+
+          existing=$(gh issue list --state open --limit 100 --json number,title |
+            jq -r --arg title "$title" 'map(select(.title == $title)) | first | .number // empty')
+
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
