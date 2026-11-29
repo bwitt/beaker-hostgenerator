@@ -19,9 +19,7 @@ expected_hash:
     sles16-64-1:
       docker_cmd:
       - "/sbin/init"
-      image: registry.suse.com/bci/bci-init:16.1
-      docker_image_first_commands:
-      - zypper install -y openssh && cp /usr/etc/ssh/sshd_config /etc/ssh/sshd_config
+      image: registry.suse.com/bci/bci-init:latest
       docker_platform: linux/amd64
       platform: sles-16-x86_64
       docker_image_commands:

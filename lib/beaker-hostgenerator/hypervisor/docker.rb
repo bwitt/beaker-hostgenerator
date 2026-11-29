@@ -23,10 +23,13 @@ module BeakerHostGenerator
       NON_LINUX_OSTYPES = /\A(aix|freebsd|osx|panos|solaris|windows)/
 
       # SUSE publishes no Docker Hub images for SLES, so use the BCI init
-      # images, which ship systemd. They are tagged by service pack only.
+      # images, which ship systemd. They have no major version tags, only
+      # service packs and latest. 15.7 is the final SLE 15 service pack, and
+      # latest follows SLE 16 service packs until SLE 17 is released, when 16
+      # needs pinning to its final service pack.
       SLES_IMAGE_TAGS = {
         '15' => '15.7',
-        '16' => '16.1',
+        '16' => 'latest',
       }.freeze
 
       def generate_node(node_info, base_config, bhg_version)
@@ -38,10 +41,6 @@ module BeakerHostGenerator
         base_config['docker_cmd'] = ['/sbin/init']
 
         ostype = node_info['ostype']
-
-        if (commands = image_first_commands(ostype))
-          base_config['docker_image_first_commands'] = commands
-        end
 
         if (commands = image_commands(ostype))
           base_config['docker_image_commands'] = commands
@@ -91,15 +90,6 @@ module BeakerHostGenerator
         end
 
         image
-      end
-
-      # Commands that run before beaker-docker configures sshd
-      def image_first_commands(ostype)
-        # SLES 16 only ships the vendor sshd_config under /usr/etc, but
-        # beaker-docker edits /etc/ssh/sshd_config
-        return unless ostype.start_with?('sles') && ostype.delete_prefix('sles').to_i >= 16
-
-        ['zypper install -y openssh && cp /usr/etc/ssh/sshd_config /etc/ssh/sshd_config']
       end
 
       def image_commands(ostype)
