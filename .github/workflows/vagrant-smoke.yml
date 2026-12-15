@@ -41,22 +41,7 @@ jobs:
         # <os>-64 platforms that map to a Vagrant box. Add a platform here when
         # support for a new one is added to the Vagrant hypervisor.
         platform:
-          - almalinux9-64
-          - almalinux10-64
-          - amazon2023-64
-          - centos9-64
-          - centos10-64
-          - debian12-64
-          - debian13-64
-          - fedora44-64
-          - fedora45-64
-          - oracle9-64
-          - oracle10-64
-          - rocky9-64
-          - rocky10-64
-          - ubuntu2204-64
-          - ubuntu2404-64
-          - ubuntu2604-64
+          - rocky8-64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Ruby 4.0

@@ -85,8 +85,8 @@ with VirtualBox, on ARM64 and x86_64 alike. Their ARM64 libvirt defaults use
 `cloud-image/` boxes.
 To use a different box, supply `{box=...}` and, if needed, `box_url` in the same host settings.
 
-Ubuntu LTS, Amazon Linux 2 and 2023, Debian on ARM64, and Fedora 40 and newer
-(other than 44 and 45) also default to `cloud-image/` boxes.
+Ubuntu LTS, Amazon Linux 2 and 2023, Debian on ARM64, Rocky Linux 8, and Fedora
+40 and newer (other than 44 and 45) also default to `cloud-image/` boxes.
 The `cloud-image/` boxes come from the
 [vagrant-cloud-images](https://github.com/alchemy-solutions/vagrant-cloud-images)
 catalogs on GitHub Pages. Use Vagrant 2.4 or newer,

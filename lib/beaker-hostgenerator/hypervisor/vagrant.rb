@@ -168,7 +168,7 @@ module BeakerHostGenerator
           elsif !node_info['host_settings'].key?('box')
             base_config['box_url'] = "https://vagrant.almalinux.org/#{base_config['box']}"
           end
-        when /\Aubuntu\d[02468]04-/, /\Aamazon(?:2|2023)-/, /\Adebian\d+-AARCH64\z/
+        when /\Aubuntu\d[02468]04-/, /\Aamazon(?:2|2023)-/, /\Adebian\d+-AARCH64\z/, /\Arocky8-/
           # The generic/ boxes were built by Lavabit, which has ceased
           # operations, and the debian/ boxes are only mapped for 64 bit
           apply_cloud_image_box(node_info, base_config)
