@@ -129,6 +129,10 @@ module BeakerHostGenerator
       # Other Fedora releases use a cloud-image/ box.
       FEDORA_BOX_COMPOSES = { '44' => '1.7', '45' => '1.4' }.freeze
 
+      # The oldest Fedora release with cloud-image/ boxes for both providers.
+      # Older releases keep the fedora/<version>-cloud-base box.
+      FEDORA_CLOUD_IMAGE_MIN_VERSION = 40
+
       # Architecture in box file names, by beaker-hostgenerator bits. The
       # cloud-image/ boxes are built for these architectures too.
       BOX_FILE_ARCHITECTURES = {
@@ -148,6 +152,8 @@ module BeakerHostGenerator
                                box
                              when /^almalinux/
                                node_info['ostype'].sub(/(\d)/, '/\1')
+                             when /^fedora/
+                               node_info['ostype'].sub(/(\d)/, '/\1') + '-cloud-base'
                              else
                                "generic/#{node_info['ostype']}"
                              end
@@ -181,7 +187,7 @@ module BeakerHostGenerator
           version = Regexp.last_match(1)
           if FEDORA_BOX_COMPOSES.key?(version)
             apply_fedora_box(node_info, base_config, version)
-          else
+          elsif version.to_i >= FEDORA_CLOUD_IMAGE_MIN_VERSION
             apply_cloud_image_box(node_info, base_config)
           end
         when /^rocky(\d+)-/
