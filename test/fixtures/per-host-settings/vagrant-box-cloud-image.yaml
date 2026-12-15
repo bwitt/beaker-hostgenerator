@@ -1,5 +1,5 @@
 ---
-arguments_string: --hypervisor vagrant_libvirt ubuntu2004-64a-AARCH64a-amazon2-AARCH64a-debian11-AARCH64a-debian12-AARCH64a-fedora40-64a
+arguments_string: --hypervisor vagrant_libvirt ubuntu2004-64a-AARCH64a-amazon2-AARCH64a-debian11-AARCH64a-debian12-AARCH64a-fedora40-64a-archlinux-64a
 environment_variables: {}
 expected_hash:
   HOSTS:
@@ -48,6 +48,14 @@ expected_hash:
       box_url: https://alchemy-solutions.github.io/vagrant-cloud-images/boxes/fedora-40.json
       synced_folder: disabled
       platform: fedora-40-x86_64
+      hypervisor: vagrant_libvirt
+      roles:
+      - agent
+    archlinux-64-1:
+      box: cloud-image/arch-linux
+      box_url: https://alchemy-solutions.github.io/vagrant-cloud-images/boxes/arch-linux.json
+      synced_folder: disabled
+      platform: archlinux-rolling-x64
       hypervisor: vagrant_libvirt
       roles:
       - agent

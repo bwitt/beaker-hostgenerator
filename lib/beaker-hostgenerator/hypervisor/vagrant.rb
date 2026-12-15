@@ -17,15 +17,6 @@ module BeakerHostGenerator
         }.freeze
       end
 
-      DEBIAN_VERSION_CODES = {
-        # No newer releases available
-        # https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1104105
-        '13' => 'trixie',
-        '12' => 'bookworm',
-        '11' => 'bullseye',
-        '10' => 'buster',
-      }.freeze
-
       # Platforms whose default generic/<ostype> box does not exist. A platform
       # not listed here keeps its default box.
       BOX_OVERRIDES = {
@@ -168,15 +159,12 @@ module BeakerHostGenerator
           elsif !node_info['host_settings'].key?('box')
             base_config['box_url'] = "https://vagrant.almalinux.org/#{base_config['box']}"
           end
-        when /\Aubuntu\d[02468]04-/, /\Aamazon(?:2|2023)-/, /\Adebian\d+-AARCH64\z/
+        when /\Aubuntu\d[02468]04-/, /\Aamazon(?:2|2023)-/, /\Adebian\d+-(?:64|AARCH64)\z/, /\Arocky8-/,
+             /\Aarchlinux(?:rolling)?-64\z/
           # The generic/ boxes were built by Lavabit, which has ceased
-          # operations, and the debian/ boxes are only mapped for 64 bit
+          # operations, and the debian/ and archlinux/ boxes are only on HCP
+          # Vagrant
           apply_cloud_image_box(node_info, base_config)
-        when /^debian(\d+)-64/
-          version = Regexp.last_match(1)
-          if (codename = DEBIAN_VERSION_CODES[version])
-            base_config['box'] = "debian/#{codename}64"
-          end
         when /^centos(\d+)-64/
           version = Regexp.last_match(1)
           base_config['box'] = (version.to_i >= 8) ? "centos/stream#{version}" : "centos/#{version}"
@@ -252,6 +240,8 @@ module BeakerHostGenerator
                  "ubuntu-#{Regexp.last_match(1)}.#{Regexp.last_match(2)}"
                when /\Aamazon(\d+)\z/
                  "amazon-linux-#{Regexp.last_match(1)}"
+               when /\Aarchlinux/
+                 'arch-linux'
                else
                  node_info['ostype'].sub(/(\d+)\z/, '-\1')
                end

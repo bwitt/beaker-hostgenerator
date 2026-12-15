@@ -4,7 +4,8 @@ environment_variables: {}
 expected_hash:
   HOSTS:
     debian13-64-1:
-      box: debian/trixie64
+      box: cloud-image/debian-13
+      box_url: https://alchemy-solutions.github.io/vagrant-cloud-images/boxes/debian-13.json
       synced_folder: disabled
       platform: debian-13-amd64
       hypervisor: vagrant_libvirt
