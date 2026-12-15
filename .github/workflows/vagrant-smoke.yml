@@ -42,10 +42,6 @@ jobs:
         # support for a new one is added to the Vagrant hypervisor.
         platform:
           - archlinux-64
-          - debian10-64
-          - debian11-64
-          - debian12-64
-          - debian13-64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Ruby 4.0

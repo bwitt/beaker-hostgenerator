@@ -203,6 +203,8 @@ case "$platform_os" in
     ;;
   oracle*) expected_id=ol ;;
   amazon*) expected_id=amzn ;;
+  # Rolling release, without a VERSION_ID
+  archlinux*) expected_id=arch ;;
   *) expected_id=$(sed -E 's/[0-9].*//' <<<"$platform_os") ;;
 esac
 if [ "$os_id" != "$expected_id" ] ||
