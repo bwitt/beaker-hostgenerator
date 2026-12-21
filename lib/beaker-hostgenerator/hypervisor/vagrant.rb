@@ -184,6 +184,7 @@ module BeakerHostGenerator
         end
 
         apply_box_override(node_info, base_config)
+        resolve_direct_box_url(node_info, base_config) if base_config['box_url'].to_s.start_with?(CLOUD_IMAGE_CATALOG_URL)
 
         # We don't use this by default
         base_config['synced_folder'] = 'disabled'
@@ -246,6 +247,19 @@ module BeakerHostGenerator
                  node_info['ostype'].sub(/(\d+)\z/, '-\1')
                end
         base_config.merge!(self.class.cloud_image_box(name))
+      end
+
+      # TEMP, for CI only: Vagrant 2.3 keeps the last provider of a name in a
+      # catalog, which is the arm64 build, so point at the box file instead
+      def resolve_direct_box_url(node_info, base_config)
+        require 'json'
+        require 'net/http'
+        arch = { 'x86_64' => 'amd64', 'aarch64' => 'arm64' }.fetch(box_file_architecture(node_info))
+        provider = MIRROR_BOX_PROVIDERS.fetch(@name).fetch('provider')
+        catalog = JSON.parse(Net::HTTP.get(URI(base_config['box_url'])))
+        version = catalog['versions'].max_by { |v| Gem::Version.new(v['version']) }
+        box = version['providers'].find { |p| p['name'] == provider && p['architecture'] == arch }
+        base_config['box_url'] = box['url'] if box
       end
 
       def box_file_architecture(node_info)
